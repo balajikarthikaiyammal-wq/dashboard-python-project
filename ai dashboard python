@@ -1,0 +1,456 @@
+# ================================================================
+# AI BUSINESS INTELLIGENCE DASHBOARD
+# Full Stack Python Project (Backend + Integrated Frontend)
+# Single-file Flask Application
+# ================================================================
+
+from flask import Flask, render_template_string, request, jsonify
+import random
+import json
+import statistics
+from datetime import datetime, timedelta
+
+app = Flask(__name__)
+
+# ================================================================
+# DATA GENERATION ENGINE
+# ================================================================
+
+class BusinessDataGenerator:
+
+    def __init__(self):
+
+        self.months = [
+            "Jan","Feb","Mar","Apr","May","Jun",
+            "Jul","Aug","Sep","Oct","Nov","Dec"
+        ]
+
+    def generate_sales(self):
+
+        sales = []
+
+        for i in range(12):
+
+            sales.append(random.randint(5000,20000))
+
+        return sales
+
+    def generate_users(self):
+
+        users = []
+
+        base = 1000
+
+        for i in range(12):
+
+            growth = random.randint(50,300)
+
+            base += growth
+
+            users.append(base)
+
+        return users
+
+    def generate_orders(self):
+
+        orders = []
+
+        for i in range(12):
+
+            orders.append(random.randint(200,700))
+
+        return orders
+
+    def generate_revenue(self):
+
+        revenue = []
+
+        for i in range(12):
+
+            revenue.append(random.randint(10000,50000))
+
+        return revenue
+
+    def generate_product_performance(self):
+
+        products = ["Laptop","Phone","Tablet","Watch","Headphones"]
+
+        performance = []
+
+        for p in products:
+
+            performance.append(random.randint(200,1500))
+
+        return products, performance
+
+
+# ================================================================
+# AI ANALYTICS ENGINE
+# ================================================================
+
+class AIAnalyticsEngine:
+
+    def predict_next_month(self, data):
+
+        avg = statistics.mean(data)
+
+        trend = data[-1] - data[-2]
+
+        prediction = avg + trend
+
+        return int(prediction)
+
+    def anomaly_detection(self, data):
+
+        avg = statistics.mean(data)
+
+        std = statistics.stdev(data)
+
+        anomalies = []
+
+        for i, val in enumerate(data):
+
+            if abs(val - avg) > 2 * std:
+
+                anomalies.append((i,val))
+
+        return anomalies
+
+    def growth_rate(self, data):
+
+        first = data[0]
+
+        last = data[-1]
+
+        growth = ((last - first) / first) * 100
+
+        return round(growth,2)
+
+
+# ================================================================
+# BUSINESS SERVICE LAYER
+# ================================================================
+
+class BusinessDashboardService:
+
+    def __init__(self):
+
+        self.generator = BusinessDataGenerator()
+
+        self.ai = AIAnalyticsEngine()
+
+    def get_dashboard_data(self):
+
+        sales = self.generator.generate_sales()
+
+        users = self.generator.generate_users()
+
+        orders = self.generator.generate_orders()
+
+        revenue = self.generator.generate_revenue()
+
+        products, performance = self.generator.generate_product_performance()
+
+        prediction = self.ai.predict_next_month(sales)
+
+        anomalies = self.ai.anomaly_detection(sales)
+
+        growth = self.ai.growth_rate(users)
+
+        data = {
+
+            "months": self.generator.months,
+
+            "sales": sales,
+
+            "users": users,
+
+            "orders": orders,
+
+            "revenue": revenue,
+
+            "products": products,
+
+            "performance": performance,
+
+            "prediction": prediction,
+
+            "growth": growth,
+
+            "anomalies": anomalies
+
+        }
+
+        return data
+
+
+# ================================================================
+# HTML DASHBOARD UI
+# ================================================================
+
+dashboard_html = """
+
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<title>AI Business Intelligence Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+background:#0f172a;
+color:white;
+font-family:Arial;
+margin:0;
+padding:0;
+}
+
+header{
+background:#020617;
+padding:20px;
+text-align:center;
+font-size:28px;
+}
+
+.container{
+width:95%;
+margin:auto;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+grid-gap:20px;
+}
+
+.card{
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+}
+
+.metric{
+font-size:22px;
+margin:10px;
+}
+
+footer{
+text-align:center;
+padding:20px;
+color:gray;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+AI Business Intelligence Dashboard
+
+</header>
+
+<div class="container">
+
+<div class="grid">
+
+<div class="card">
+
+<canvas id="salesChart"></canvas>
+
+</div>
+
+<div class="card">
+
+<canvas id="userChart"></canvas>
+
+</div>
+
+<div class="card">
+
+<canvas id="revenueChart"></canvas>
+
+</div>
+
+<div class="card">
+
+<canvas id="productChart"></canvas>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>AI Insights</h2>
+
+<div class="metric">Predicted Next Month Sales: <span id="prediction"></span></div>
+
+<div class="metric">User Growth Rate: <span id="growth"></span>%</div>
+
+</div>
+
+</div>
+
+<footer>
+
+AI Analytics System
+
+</footer>
+
+<script>
+
+var months = {{ months|safe }};
+var sales = {{ sales|safe }};
+var users = {{ users|safe }};
+var revenue = {{ revenue|safe }};
+var products = {{ products|safe }};
+var performance = {{ performance|safe }};
+var prediction = {{ prediction }};
+var growth = {{ growth }};
+
+document.getElementById("prediction").innerText = prediction;
+
+document.getElementById("growth").innerText = growth;
+
+var ctx1 = document.getElementById("salesChart").getContext("2d");
+
+new Chart(ctx1,{
+
+type:'line',
+
+data:{
+labels:months,
+datasets:[{
+label:'Sales',
+data:sales,
+borderColor:'cyan',
+fill:false
+}]
+}
+
+});
+
+var ctx2 = document.getElementById("userChart").getContext("2d");
+
+new Chart(ctx2,{
+
+type:'line',
+
+data:{
+labels:months,
+datasets:[{
+label:'Users',
+data:users,
+borderColor:'orange',
+fill:false
+}]
+}
+
+});
+
+var ctx3 = document.getElementById("revenueChart").getContext("2d");
+
+new Chart(ctx3,{
+
+type:'bar',
+
+data:{
+labels:months,
+datasets:[{
+label:'Revenue',
+data:revenue,
+backgroundColor:'green'
+}]
+}
+
+});
+
+var ctx4 = document.getElementById("productChart").getContext("2d");
+
+new Chart(ctx4,{
+
+type:'pie',
+
+data:{
+labels:products,
+datasets:[{
+data:performance
+}]
+}
+
+});
+
+</script>
+
+</body>
+
+</html>
+
+"""
+
+
+# ================================================================
+# WEB ROUTES
+# ================================================================
+
+@app.route("/")
+
+def dashboard():
+
+    service = BusinessDashboardService()
+
+    data = service.get_dashboard_data()
+
+    return render_template_string(
+
+        dashboard_html,
+
+        months=json.dumps(data["months"]),
+
+        sales=json.dumps(data["sales"]),
+
+        users=json.dumps(data["users"]),
+
+        revenue=json.dumps(data["revenue"]),
+
+        products=json.dumps(data["products"]),
+
+        performance=json.dumps(data["performance"]),
+
+        prediction=data["prediction"],
+
+        growth=data["growth"]
+
+    )
+
+
+# ================================================================
+# API ENDPOINT
+# ================================================================
+
+@app.route("/api/data")
+
+def api_data():
+
+    service = BusinessDashboardService()
+
+    data = service.get_dashboard_data()
+
+    return jsonify(data)
+
+
+# ================================================================
+# APPLICATION ENTRY POINT
+# ================================================================
+
+if __name__ == "__main__":
+
+    app.run(debug=True)
